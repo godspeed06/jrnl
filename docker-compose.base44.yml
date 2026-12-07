@@ -1,18 +1,90 @@
-# Development environment for jrnl (a Python CLI application).
+# Base44 development environment.
 #
-# jrnl has no web UI, so nothing is published on host port 3000 and the
-# preview stays on its loading screen. Work with the app and the test suite
-# inside the container instead, e.g.:
+# Trail Journal (web + api) is the app served on host port 3000. The repo's own
+# jrnl CLI keeps its container so the Python project can still be worked on:
 #
-#   docker compose -f docker-compose.base44.yml exec -T jrnl poetry run jrnl --help
 #   docker compose -f docker-compose.base44.yml exec -T jrnl poetry run pytest -n0 tests/unit
 #
-# The repository is bind-mounted at /app, so source edits are picked up
-# without rebuilding the image.
+# Source is bind-mounted everywhere, so edits apply without a rebuild.
 
 name: jrnl
 
 services:
+  api:
+    image: node:24-slim
+    working_dir: /app/api
+    restart: on-failure
+    env_file:
+      # Placeholder defaults first, platform-managed secrets last so a value
+      # set in the Secrets dashboard always wins.
+      - ./.env.base44-defaults
+      - /run/base44/app.env
+    environment:
+      - BASE44_PREVIEW_MODE
+      - PORT=8000
+      - DB_PATH=/data/trail-journal.db
+    volumes:
+      - .:/app
+      - api-node-modules:/app/api/node_modules
+      - trail-data:/data
+    command:
+      - sh
+      - -ec
+      - |
+        npm ci --no-audit --no-fund
+        exec node --watch src/server.js
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:8000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    labels:
+      base44.project: "Trail Journal API"
+      base44.kind: "api"
+
+  web:
+    image: node:24-slim
+    working_dir: /app/web
+    restart: on-failure
+    environment:
+      - BASE44_PREVIEW_MODE
+      # Vite appends this to its allowed hosts so the preview proxy is accepted.
+      - __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS
+      - BASE44_SANDBOX_HOST_DOMAIN
+    volumes:
+      - .:/app
+      - web-node-modules:/app/web/node_modules
+    command:
+      - sh
+      - -ec
+      - |
+        npm ci --no-audit --no-fund
+        exec ./node_modules/.bin/vite --host 0.0.0.0 --port 3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    labels:
+      base44.project: "Trail Journal"
+      base44.kind: "web"
+      base44.port: "3000"
+
   jrnl:
     image: python:3.12-slim
     working_dir: /app
@@ -43,4 +115,7 @@ services:
       retries: 5
 
 volumes:
+  api-node-modules:
+  web-node-modules:
+  trail-data:
   poetry-cache:
