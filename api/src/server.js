@@ -12,9 +12,13 @@ import {
 } from "./auth.js";
 import { openDatabase } from "./db.js";
 import {
+  broadcastOwner,
   hikeOwner,
+  insertBroadcast,
   insertHike,
+  listBroadcasts,
   listHikes,
+  removeBroadcast,
   removeHike,
   summarize,
   upsertUser,
@@ -120,6 +124,61 @@ app.delete("/api/hikes/:id", (req, res) => {
   removeHike(db, hikeId);
   const hikes = listHikes(db);
   res.json({ hikes, stats: summarize(hikes) });
+});
+
+app.get("/api/broadcasts", (_req, res) => {
+  res.json({ broadcasts: listBroadcasts(db) });
+});
+
+app.post("/api/broadcasts", (req, res) => {
+  const user = sessionUser(db, req.cookies?.[SESSION_COOKIE]);
+  if (!user) {
+    res.status(401).json({ error: "Sign in to post a broadcast." });
+    return;
+  }
+
+  const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+  const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
+  if (!title) {
+    res.status(400).json({ error: "Give the broadcast a title." });
+    return;
+  }
+  if (title.length > 160) {
+    res.status(400).json({ error: "Title is too long (160 characters max)." });
+    return;
+  }
+  if (!body) {
+    res.status(400).json({ error: "Write something to broadcast." });
+    return;
+  }
+  if (body.length > 4000) {
+    res.status(400).json({ error: "Broadcast is too long (4000 characters max)." });
+    return;
+  }
+
+  const id = insertBroadcast(db, user.id, { title, body });
+  res.status(201).json({ id, broadcasts: listBroadcasts(db) });
+});
+
+app.delete("/api/broadcasts/:id", (req, res) => {
+  const user = sessionUser(db, req.cookies?.[SESSION_COOKIE]);
+  if (!user) {
+    res.status(401).json({ error: "Sign in with Google to change broadcasts." });
+    return;
+  }
+
+  const broadcastId = Number(req.params.id);
+  if (!Number.isInteger(broadcastId)) {
+    res.status(400).json({ error: "Unknown broadcast." });
+    return;
+  }
+  if (broadcastOwner(db, broadcastId) !== user.id) {
+    res.status(404).json({ error: "Broadcast not found." });
+    return;
+  }
+
+  removeBroadcast(db, broadcastId);
+  res.json({ broadcasts: listBroadcasts(db) });
 });
 
 function parseHike(body) {

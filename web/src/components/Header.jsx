@@ -1,14 +1,35 @@
-export default function Header({ user, onSignOut }) {
+import { Link } from "../router.jsx";
+
+const NAV = [
+  { to: "/", label: "Field Book" },
+  { to: "/hikes", label: "My hikes" },
+  { to: "/broadcasts", label: "Broadcasts" },
+];
+
+export default function Header({ user, path, onSignOut }) {
   return (
     <header className="site-header">
-      <a className="brand" href="/">
+      <Link className="brand" to="/">
         <span className="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="26" height="26">
             <path d="M4 24l7.5-11 4.8 6.4 3.2-4L28 24z" fill="currentColor" />
           </svg>
         </span>
         <span className="brand-name">Trail Journal</span>
-      </a>
+      </Link>
+
+      <nav className="site-nav" aria-label="Pages">
+        {NAV.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={path === item.to ? "nav-link is-active" : "nav-link"}
+            aria-current={path === item.to ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
       {user ? (
         <div className="user-chip">
@@ -19,9 +40,9 @@ export default function Header({ user, onSignOut }) {
           </button>
         </div>
       ) : (
-        <a className="header-hint" href="#log-a-hike">
+        <Link className="header-hint" to="/hikes">
           Sign in to add a hike
-        </a>
+        </Link>
       )}
     </header>
   );

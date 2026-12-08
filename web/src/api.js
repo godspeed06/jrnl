@@ -25,4 +25,12 @@ export const api = {
   addHike: (hike) =>
     request("/api/hikes", { method: "POST", body: JSON.stringify(hike) }),
   deleteHike: (id) => request(`/api/hikes/${id}`, { method: "DELETE" }),
+  broadcasts: () => request("/api/broadcasts"),
+  addBroadcast: (broadcast) =>
+    request("/api/broadcasts", {
+      method: "POST",
+      body: JSON.stringify(broadcast),
+    }),
+  deleteBroadcast: (id) =>
+    request(`/api/broadcasts/${id}`, { method: "DELETE" }),
 };

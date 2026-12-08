@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api } from "./api.js";
 import Header from "./components/Header.jsx";
-import HikeFeed from "./components/HikeFeed.jsx";
-import HikeForm from "./components/HikeForm.jsx";
-import StatsBar from "./components/StatsBar.jsx";
+import BroadcastsPage from "./pages/BroadcastsPage.jsx";
+import HikesPage from "./pages/HikesPage.jsx";
+import Monograph from "./pages/Monograph.jsx";
+import { usePath } from "./router.jsx";
 
 const EMPTY_STATS = { hikes: 0, distance_km: 0, elevation_m: 0, hikers: 0 };
 
 export default function App() {
+  const path = usePath();
   const [config, setConfig] = useState({ googleClientId: null });
   const [user, setUser] = useState(null);
   const [hikes, setHikes] = useState([]);
@@ -76,51 +78,46 @@ export default function App() {
     }
   }, []);
 
+  let page = <Monograph stats={stats} />;
+  if (path === "/hikes") {
+    page = (
+      <HikesPage
+        user={user}
+        hikes={hikes}
+        stats={stats}
+        ready={ready}
+        clientId={config.googleClientId}
+        onSignIn={signIn}
+        onAddHike={addHike}
+        onDeleteHike={deleteHike}
+      />
+    );
+  } else if (path === "/broadcasts") {
+    page = (
+      <BroadcastsPage
+        user={user}
+        clientId={config.googleClientId}
+        onSignIn={signIn}
+      />
+    );
+  }
+
   return (
     <div className="app">
-      <Header user={user} onSignOut={signOut} />
+      <Header user={user} path={path} onSignOut={signOut} />
 
       <main className="page">
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">Trail Journal</p>
-            <h1>The Field Book</h1>
-            <p className="lede">
-              Every hike anyone has logged. Read the whole book without signing
-              in — you only need to sign in with Google to add your own hike.
-            </p>
-          </div>
-          <StatsBar stats={stats} />
-        </section>
-
         {notice ? (
           <p className="notice" role="alert">
             {notice}
           </p>
         ) : null}
-
-        <section className="fieldbook">
-          <HikeFeed
-            hikes={hikes}
-            user={user}
-            ready={ready}
-            onDelete={deleteHike}
-          />
-        </section>
-
-        <section id="log-a-hike" className="post-hike">
-          <HikeForm
-            user={user}
-            clientId={config.googleClientId}
-            onSignIn={signIn}
-            onSubmit={addHike}
-          />
-        </section>
+        {page}
       </main>
 
       <footer className="site-footer">
         <span>Trail Journal</span>
-        <span>A shared record of every hike.</span>
+        <span>A personal field book of every hike.</span>
       </footer>
     </div>
   );

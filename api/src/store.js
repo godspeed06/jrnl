@@ -57,6 +57,36 @@ export function removeHike(db, hikeId) {
   db.prepare("DELETE FROM hikes WHERE id = ?").run(hikeId);
 }
 
+export function listBroadcasts(db) {
+  return db
+    .prepare(
+      `SELECT b.id, b.title, b.body, b.created_at, b.user_id,
+              u.name AS author_name, u.picture AS author_picture
+         FROM broadcasts b
+         JOIN users u ON u.id = b.user_id
+        ORDER BY b.id DESC`,
+    )
+    .all();
+}
+
+export function insertBroadcast(db, userId, { title, body }) {
+  const result = db
+    .prepare("INSERT INTO broadcasts (user_id, title, body) VALUES (?, ?, ?)")
+    .run(userId, title, body);
+  return Number(result.lastInsertRowid);
+}
+
+export function broadcastOwner(db, broadcastId) {
+  const row = db
+    .prepare("SELECT user_id FROM broadcasts WHERE id = ?")
+    .get(broadcastId);
+  return row ? row.user_id : null;
+}
+
+export function removeBroadcast(db, broadcastId) {
+  db.prepare("DELETE FROM broadcasts WHERE id = ?").run(broadcastId);
+}
+
 export function summarize(hikes) {
   let distance = 0;
   let elevation = 0;
