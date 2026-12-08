@@ -84,11 +84,10 @@ export default function App() {
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow">Trail Journal</p>
-            <h1>Every hike, on one trail.</h1>
+            <h1>The Field Book</h1>
             <p className="lede">
-              A shared record of every hike — the summits, the long ridge walks
-              and the muddy afternoons. Sign in with Google and add yours to the
-              log.
+              Every hike anyone has logged. Read the whole book without signing
+              in — you only need to sign in with Google to add your own hike.
             </p>
           </div>
           <StatsBar stats={stats} />
@@ -100,24 +99,23 @@ export default function App() {
           </p>
         ) : null}
 
-        <div className="columns">
-          <aside className="column-side">
-            <HikeForm
-              user={user}
-              clientId={config.googleClientId}
-              onSignIn={signIn}
-              onSubmit={addHike}
-            />
-          </aside>
-          <section className="column-main">
-            <HikeFeed
-              hikes={hikes}
-              user={user}
-              ready={ready}
-              onDelete={deleteHike}
-            />
-          </section>
-        </div>
+        <section className="fieldbook">
+          <HikeFeed
+            hikes={hikes}
+            user={user}
+            ready={ready}
+            onDelete={deleteHike}
+          />
+        </section>
+
+        <section id="log-a-hike" className="post-hike">
+          <HikeForm
+            user={user}
+            clientId={config.googleClientId}
+            onSignIn={signIn}
+            onSubmit={addHike}
+          />
+        </section>
       </main>
 
       <footer className="site-footer">

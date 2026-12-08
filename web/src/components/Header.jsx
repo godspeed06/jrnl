@@ -19,7 +19,9 @@ export default function Header({ user, onSignOut }) {
           </button>
         </div>
       ) : (
-        <span className="header-hint">Sign in to add a hike</span>
+        <a className="header-hint" href="#log-a-hike">
+          Sign in to add a hike
+        </a>
       )}
     </header>
   );

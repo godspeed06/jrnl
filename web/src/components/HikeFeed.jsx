@@ -33,7 +33,7 @@ export default function HikeFeed({ hikes, user, ready, onDelete }) {
   return (
     <div className="feed">
       <div className="feed-head">
-        <h2>The log</h2>
+        <h2>Hikes</h2>
         {user ? (
           <div className="tabs" role="tablist" aria-label="Hike filter">
             <button
@@ -55,7 +55,11 @@ export default function HikeFeed({ hikes, user, ready, onDelete }) {
               Mine ({mine.length})
             </button>
           </div>
-        ) : null}
+        ) : (
+          <a className="feed-action" href="#log-a-hike">
+            Log a hike →
+          </a>
+        )}
       </div>
 
       {!ready ? <p className="empty">Loading the log…</p> : null}

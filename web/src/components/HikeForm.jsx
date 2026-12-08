@@ -144,7 +144,7 @@ export default function HikeForm({ user, clientId, onSignIn, onSubmit }) {
         </p>
       ) : null}
 
-      <button type="submit" className="button-primary" disabled={saving}>
+      <button type="submit" className="primary-button" disabled={saving}>
         {saving ? "Saving…" : "Add to the log"}
       </button>
     </form>
